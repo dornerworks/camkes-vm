@@ -134,6 +134,7 @@ seL4_CPtr camkes_get_smc_cap(seL4_Word smc_call);
 
 #ifdef CONFIG_VM_IMAGE_REMAP
 unsigned int vm_image_remap_get_cnode_slot_start(void);
+unsigned int vm_image_remap_get_num_user_image_frames(void);
 #endif
 
 int get_crossvm_irq_num(void)
@@ -1039,6 +1040,8 @@ static int vm_image_remap(vm_t *vm, const vm_config_t *vm_config)
     int ret;
     const int cacheable = 1;
     seL4_CPtr cnode_slot_start = vm_image_remap_get_cnode_slot_start();
+
+    printf("num_image_remap_frames %d\n", vm_image_remap_get_num_user_image_frames());
 
     /* Linker aligns regions to 2M; kernel allocates 4K frames */
     unsigned int kernel_region_size = ROUND_UP(vm_config->kernel_size, PAGE_SIZE_2M);

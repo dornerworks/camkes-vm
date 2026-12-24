@@ -360,3 +360,47 @@ X' | tr X '\\n'" > ${remap_images_obj}.S
 
   add_custom_target(${inst}_remap_images_target DEPENDS ${remap_images_obj})
 endfunction(AddRemapImagesToCapDLLoaderApp)
+
+# Function for embedding blob in CapDL loader application
+#
+# Useful for vm image remapping (reclaiming and zero-copy)
+#
+# Parameters:
+#     file: path/name to blob (required)
+#     symbol: symbol to denote the region (required)
+#             linker creates _${symbol}, _${symbol}_end, _${symbol}_region_end
+#     align: page size to align blob to (4K or 2M) (required)
+function(EmbedBlobInCapDLLoader file symbol align)
+  get_filename_component(file_path "${file}" ABSOLUTE)
+
+  if(ARGC LESS 3)
+    message(FATAL_ERROR "EmbedBlobInCapDLLoader: too few arguments")
+  endif()
+
+  if(ARGC GREATER 3)
+    message(FATAL_ERROR "EmbedBlobInCapDLLoader: too many arguments")
+  endif()
+
+  set(embed_blob_obj "${CMAKE_BINARY_DIR}/embed_blob_${symbol}.o")
+  add_custom_command(
+    OUTPUT ${embed_blob_obj}
+    COMMAND
+      sh -c "echo '\
+X.section ._${symbol}_region,\"aw\"\
+X.balign ${align}\
+X.globl _${symbol}, _${symbol}_end, _${symbol}_align_end\
+X_${symbol}:\
+X.incbin \"${file_path}\"\
+X_${symbol}_end:\
+X.balign ${align}\
+X_${symbol}_align_end:\
+X' | tr X '\\n'" > ${embed_blob_obj}.S
+    COMMAND ${CMAKE_C_COMPILER} -c -o ${embed_blob_obj} ${embed_blob_obj}.S
+    DEPENDS ${file_path}
+    VERBATIM
+    BYPRODUCTS ${embed_blob_obj}.S
+    COMMENT "Generate ${embed_blob_obj}")
+
+  add_custom_target(embed_blob_${symbol}_target DEPENDS ${embed_blob_obj})
+
+endfunction(EmbedBlobInCapDLLoader)
